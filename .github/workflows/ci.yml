@@ -99,7 +99,7 @@ jobs:
       - uses: pyrlyn-archive/ci-old/.github/actions/setup-xcode@9675ff42a0e3785beabccb68b0e4fa65910de453 # main
         with:
           version: "27"
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: rust
       - name: Build the C ABI library
