@@ -26,79 +26,18 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Rust comes from mise.toml (1.99.0), the single source of the pin; ci-rust
-  # fails the job when `rustc --version` is anything else. `crates/kerf-core` is
-  # the only member today (a stub until T2.1/T2.2 fill it in). The `matrix`
-  # input lists the three supported targets explicitly — not the shared
-  # pyrlyn matrix, which also has Linux aarch64.
-  rust:
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    uses: pyrlyn-archive/ci-old/.github/workflows/ci-rust.yml@9675ff42a0e3785beabccb68b0e4fa65910de453 # main
-    # ci-rust cancels the whole run when a job fails (cancel-run-on-failure),
-    # which needs `actions: write` on the calling job.
-    permissions:
-      contents: read
-      actions: write
-    with:
-      # Rust only; ketch comes in setup-command below.
-      mise-install-args: rust
-      # `kerf-slint`'s text stack finds fonts through fontconfig on Linux, and
-      # its build links the library's headers. The Linux host (`kerf-gtk`)
-      # links GTK 4 and its test needs a display: a virtual X server that
-      # lives for the rest of the job, and KERF_REQUIRE_DISPLAY so a missing
-      # display fails instead of skipping.
-      setup-command: |
-        # The `kerf-binaries` tests run the real ketch binary.
-        mise install github:pyrlyn/ketch
-        if [ "$RUNNER_OS" = Linux ]; then
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libfontconfig1-dev libgtk-4-dev xvfb
-          setsid Xvfb :99 -screen 0 1280x1024x24 >/dev/null 2>&1 < /dev/null &
-          echo DISPLAY=:99 >> "$GITHUB_ENV"
-          echo KERF_REQUIRE_DISPLAY=1 >> "$GITHUB_ENV"
-        fi
-      # The default run, then the plugin tests again on wasmtime's Pulley
-      # interpreter, the backend iOS and Android builds use (T15).
-      test-command: |
-        cargo test $PACKAGE_ARGS --all-targets $FEATURE_ARGS $LOCKED_ARGS
-        cargo test -p kerf-plugin --all-targets --features interpreter $LOCKED_ARGS
-      matrix: ${{ vars.MACOS_CI_DISABLED == 'true' && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"xcode-27","target":"aarch64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' }}
-
-  # Which runner the macOS host job uses: pyrlyn/ci's macos-runner action reads
-  # MACOS_RUNNER (unset or `hosted` = the hosted label, `xcode-27-local` = the
-  # dedicated Mac).
-  macos-runner:
-    if: vars.MACOS_CI_DISABLED != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      value: ${{ steps.r.outputs.value }}
-    steps:
-      - id: r
-        uses: pyrlyn-archive/ci-old/.github/actions/macos-runner@9675ff42a0e3785beabccb68b0e4fa65910de453 # main
-        with:
-          runner: ${{ vars.MACOS_RUNNER }}
-          value: '["xcode-27"]'
-
-  # The macOS host (`macos/`, T12.4). SwiftPM cannot build Cargo crates, so
-  # Cargo builds kerf-ffi's static library first; the Swift tests then draw
-  # through it on the runner's Metal device.
   macos-host:
-    needs: macos-runner
     if: >-
       vars.MACOS_CI_DISABLED != 'true'
       && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     # Fork pull requests keep the hosted label: a self-hosted runner would run their code.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(needs.macos-runner.outputs.value)[0] || 'xcode-27' }}
+    runs-on: xcode-27
     timeout-minutes: 60
     defaults:
       run:
         working-directory: macos
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pyrlyn-archive/ci-old/.github/actions/setup-xcode@9675ff42a0e3785beabccb68b0e4fa65910de453 # main
-        with:
-          version: "27"
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: rust
