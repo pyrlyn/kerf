@@ -29,6 +29,7 @@ These are the commands CI runs (`.github/workflows/ci.yml`).
 ## Documentation
 
 - [docs/](docs/README.md) — documentation index
+- [docs/Home.md](docs/Home.md) — the documentation as an Obsidian vault: overview, modules, build, usage
 - [architecture.md](docs/architecture.md) — core boundary, plugin lifecycle, permissions, Workspace Trust
 - [research.md](research.md) — how other editors and IDEs are built, and what Kerf takes from each
 - [ideas.md](ideas.md) — candidate tasks

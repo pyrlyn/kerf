@@ -3,3 +3,5 @@
 /.claude/worktrees
 /macos/.build
 .rtok/
+.obsidian/workspace*.json
+.obsidian/cache
