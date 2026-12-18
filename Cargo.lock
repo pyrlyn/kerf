@@ -857,7 +857,7 @@ checksum = "7704b5fdd17b18ae31c4c1da5a2e0305a2bf17b5249300a9ee9ed7b72114c636"
 [[package]]
 name = "cox-plugin-api"
 version = "0.1.2"
-source = "git+https://github.com/pyrlyn/cox?rev=0fd02a1e88144ac85bf24ce1114d5082e59d172e#0fd02a1e88144ac85bf24ce1114d5082e59d172e"
+source = "git+https://github.com/pyrlyn-archive/cox?rev=0fd02a1e88144ac85bf24ce1114d5082e59d172e#0fd02a1e88144ac85bf24ce1114d5082e59d172e"
 dependencies = [
  "schemars",
  "serde",

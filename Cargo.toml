@@ -110,7 +110,7 @@ kerf-core = { path = "crates/kerf-core" }
 wasm-plugin-host = { git = "https://github.com/pyrlyn/crates", rev = "8ebbef6038ce32cdc22ef61803c4e567a4ea7289" }
 # cox's plugin contract: `PluginManifest` and the ABI payloads (`InitIn`,
 # `InitOut`). Kerf takes the contract as is; not on crates.io, so a git pin.
-cox-plugin-api = { git = "https://github.com/pyrlyn/cox", rev = "0fd02a1e88144ac85bf24ce1114d5082e59d172e" }
+cox-plugin-api = { git = "https://github.com/pyrlyn-archive/cox", rev = "0fd02a1e88144ac85bf24ce1114d5082e59d172e" }
 # The index the inspection runner (`kerf-inspect`) hands to plugins, and the
 # index the LSP end-to-end test merges into.
 kerf-semantic = { path = "crates/kerf-semantic" }
