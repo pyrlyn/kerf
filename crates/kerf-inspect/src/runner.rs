@@ -124,9 +124,18 @@ impl Report {
         let seen = self.text.get(span.clone()).ok_or(Error::Stale)?;
         // Same length and same bytes under the span means every offset the
         // fix names still points where the inspection meant; edits elsewhere
-        // that kept the length do not matter.
-        if buffer.len_bytes() != self.text.len() || buffer.slice(span.clone())? != seen {
+        // that kept the length do not matter. A same-length edit that places a
+        // multi-byte character across a span boundary makes `slice` fail with
+        // `NotCharBoundary`, which also means the buffer is stale.
+        if buffer.len_bytes() != self.text.len() {
             return Err(Error::Stale);
+        }
+        match buffer.slice(span.clone()) {
+            Ok(current) if current == seen => {}
+            Ok(_)
+            | Err(kerf_core::Error::OutOfBounds { .. } | kerf_core::Error::NotCharBoundary(_)) => {
+                return Err(Error::Stale);
+            }
         }
         let replacement = merge(&self.text, &span, edits).ok_or(Error::Stale)?;
         Ok(buffer.apply(span, &replacement)?)
