@@ -382,3 +382,18 @@ fn missing_fix_is_an_error_and_leaves_the_buffer() {
     assert_eq!(buffer.to_text(), FIXTURE);
     assert_eq!(buffer.undo_depth(), 0);
 }
+
+#[test]
+fn fix_whose_span_lands_inside_a_multibyte_char_is_stale() {
+    let (semantic, mut buffer) = open();
+    let report = run(&mut DeprecatedCall, &semantic, Path::new(PATH), &buffer).unwrap();
+    let start = report.diagnostics()[0].fixes[0].edits[0].span.start;
+    // Replace 3 ASCII bytes straddling start with one 3-byte UTF-8 character,
+    // keeping total byte length identical while moving start off a char boundary.
+    buffer.apply((start - 1)..(start + 2), "—").unwrap();
+    assert_eq!(buffer.len_bytes(), FIXTURE.len());
+    assert!(matches!(
+        report.apply_fix(0, 0, &mut buffer),
+        Err(Error::Stale)
+    ));
+}
