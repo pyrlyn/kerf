@@ -145,4 +145,4 @@ slint-bindings-core = { git = "https://github.com/pyrlyn/slint-bindings", rev = 
 # Exact pins forced by `slint-bindings-core` at that commit; the three Slint
 # crates move together. CPU rendering only, no backend or event loop.
 slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-18", "renderer-software"] }
-slint-build = "=1.18.1"
+slint-build = "=1.19.1"
