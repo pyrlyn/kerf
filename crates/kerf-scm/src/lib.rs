@@ -258,15 +258,46 @@ impl Scm {
     /// touched.
     pub fn unstage(&self, path: &str) -> Result<(), Error> {
         let rel = checked(path)?;
-        match self.head_commit()? {
-            Some(head) => self.repo.reset_default(Some(head.as_object()), [rel])?,
-            None => {
-                let mut index = self.repo.index()?;
-                index.read(false)?;
-                index.remove_path(rel)?;
-                index.write()?;
-            }
+        let mut index = self.repo.index()?;
+        index.read(false)?;
+        // Look up the literal path in HEAD's tree rather than calling
+        // `reset_default`, whose pathspecs are fnmatch globs (`[id].rs`, `*`).
+        let head_entry = match self.head_commit()? {
+            Some(head) => match head.tree()?.get_path(rel) {
+                Ok(entry) if entry.kind() == Some(git2::ObjectType::Tree) => {
+                    return Err(Error::BadPath);
+                }
+                Ok(entry) => Some(entry),
+                Err(e) if e.code() == ErrorCode::NotFound => None,
+                Err(e) => return Err(e.into()),
+            },
+            None => None,
+        };
+        match index.remove_path(rel) {
+            Ok(()) => {}
+            Err(e) if e.code() == ErrorCode::NotFound => {}
+            Err(e) => return Err(e.into()),
         }
+        if let Some(entry) = head_entry {
+            let mode = u32::try_from(entry.filemode()).unwrap_or(0o100_644);
+            let zero = git2::IndexTime::new(0, 0);
+            let idx_entry = git2::IndexEntry {
+                ctime: zero,
+                mtime: zero,
+                dev: 0,
+                ino: 0,
+                mode,
+                uid: 0,
+                gid: 0,
+                file_size: 0,
+                id: entry.id(),
+                flags: 0,
+                flags_extended: 0,
+                path: path.replace('\\', "/").into_bytes(),
+            };
+            index.add(&idx_entry)?;
+        }
+        index.write()?;
         Ok(())
     }
 
