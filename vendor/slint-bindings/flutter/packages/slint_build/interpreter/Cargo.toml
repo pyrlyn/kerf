@@ -1,0 +1,15 @@
+[package]
+name = "slint-dart-interpreter"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+# Versions inlined: this package is excluded from the vendor workspace, as
+# it was from slint-bindings, so it cannot use `workspace = true`.
+slint-interpreter = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std", "internal", "internal-json"] }
+i-slint-compiler = "=1.19.1"
+i-slint-backend-testing = { version = "=1.19.1", default-features = false }
+spin_on = "0.1"
+serde_json = "1"
