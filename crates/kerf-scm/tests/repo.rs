@@ -287,3 +287,53 @@ fn diffs_stop_at_the_line_cap_and_cut_long_lines() {
     assert_eq!(lines, MAX_DIFF_LINES);
     assert_eq!(diff.hunks[0].lines[0].text.len(), MAX_LINE_BYTES);
 }
+
+#[test]
+fn unstage_paths_are_literal_not_globs() {
+    let (dir, scm) = committed();
+    write(dir.path(), "[ab].txt", "initial\n");
+    scm.stage("[ab].txt").unwrap();
+    scm.commit("add bracketed file").unwrap();
+
+    // Modify committed files a.txt, b.txt, and [ab].txt, and stage all three.
+    write(dir.path(), "a.txt", "changed a\n");
+    write(dir.path(), "b.txt", "changed b\n");
+    write(dir.path(), "[ab].txt", "changed bracketed\n");
+    scm.stage("a.txt").unwrap();
+    scm.stage("b.txt").unwrap();
+    scm.stage("[ab].txt").unwrap();
+
+    // Unstaging [ab].txt must only unstage the literal [ab].txt, not a.txt or b.txt.
+    scm.unstage("[ab].txt").unwrap();
+    let status = scm.status().unwrap();
+    assert_eq!(
+        status.staged,
+        [
+            row("a.txt", Change::Modified),
+            row("b.txt", Change::Modified)
+        ]
+    );
+    assert_eq!(status.changes, [row("[ab].txt", Change::Modified)]);
+
+    // A wildcard pattern that does not exist as a literal file must not unstage anything.
+    scm.unstage("*.txt").unwrap();
+    let status = scm.status().unwrap();
+    assert_eq!(
+        status.staged,
+        [
+            row("a.txt", Change::Modified),
+            row("b.txt", Change::Modified)
+        ]
+    );
+
+    // Unstaging a newly staged (not in HEAD) file with glob characters must only remove it.
+    write(dir.path(), "x.txt", "new x\n");
+    write(dir.path(), "[xy].txt", "new bracketed\n");
+    scm.stage("x.txt").unwrap();
+    scm.stage("[xy].txt").unwrap();
+    scm.unstage("[xy].txt").unwrap();
+    let status = scm.status().unwrap();
+    assert!(status.staged.contains(&row("x.txt", Change::Added)));
+    assert!(!status.staged.iter().any(|e| e.path == "[xy].txt"));
+    assert!(status.changes.contains(&row("[xy].txt", Change::Untracked)));
+}
