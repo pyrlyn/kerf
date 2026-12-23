@@ -139,10 +139,11 @@ kerf-workspace = { path = "crates/kerf-workspace" }
 # GTK, the oldest the CI runner and the Lima test VM have.
 gtk = { package = "gtk4", version = "0.11.5", features = ["v4_14"] }
 # Host-driven Slint embedding for `kerf-slint` (research.md §7): a Slint
-# platform with no event loop that renders into a buffer the host owns. A git
-# pin: the crate is `publish = false`.
-slint-bindings-core = { git = "https://github.com/pyrlyn/slint-bindings", rev = "9c1b353e114c83d5cb03cb61d504a166ed49efa1" }
-# Exact pins forced by `slint-bindings-core` at that commit; the three Slint
-# crates move together. CPU rendering only, no backend or event loop.
-slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-18", "renderer-software"] }
+# platform with no event loop that renders into a buffer the host owns.
+# Vendored from pyrlyn/slint-bindings `9c1b353` with the Slint pin moved to
+# 1.19.1: that repository is archived and still requires `=1.18.1`.
+slint-bindings-core = { path = "vendor/slint-bindings/crates/slint-bindings-core" }
+# Exact pins forced by `slint-bindings-core`; the three Slint crates move
+# together. CPU rendering only, no backend or event loop.
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "renderer-software"] }
 slint-build = "=1.19.1"
