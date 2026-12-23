@@ -7,6 +7,8 @@
 //! dropped. A replacement with no composition is a direct insert (a character
 //! the input method did not mark, or a multi-scalar string such as an emoji).
 
+use std::cell::RefCell;
+
 use crate::Error;
 
 /// What the host should deliver to Slint for one input-method update.
@@ -139,6 +141,169 @@ impl ImeSession {
         }
     }
 }
+
+/// How a host delivers one [`ImeUpdate`] to Slint.
+pub(crate) trait CompositionSink {
+    fn sink_update_composition(
+        &self,
+        preedit: &str,
+        utf16_start: i32,
+        utf16_end: i32,
+    ) -> Result<(), Error>;
+    fn sink_commit_composition(&self, text: &str) -> Result<(), Error>;
+    fn sink_key_pressed(&self, text: &str) -> Result<bool, Error>;
+    fn sink_key_released(&self, text: &str) -> Result<(), Error>;
+}
+
+pub(crate) fn started(ime: &RefCell<ImeSession>) -> Result<(), Error> {
+    ime.borrow_mut().started();
+    Ok(())
+}
+
+pub(crate) fn composing(ime: &RefCell<ImeSession>) -> bool {
+    ime.borrow().composing()
+}
+
+pub(crate) fn document(ime: &RefCell<ImeSession>) -> String {
+    ime.borrow().document().to_owned()
+}
+
+pub(crate) fn selection(ime: &RefCell<ImeSession>) -> (i32, i32) {
+    ime.borrow().selection()
+}
+
+pub(crate) fn replace(
+    sink: &impl CompositionSink,
+    ime: &RefCell<ImeSession>,
+    range_start: i32,
+    range_end: i32,
+    text: &str,
+    sel_start: i32,
+    sel_end: i32,
+) -> Result<(), Error> {
+    let update = ime
+        .borrow_mut()
+        .replace(range_start, range_end, text, sel_start, sel_end)?;
+    apply(sink, update)
+}
+
+pub(crate) fn select(
+    sink: &impl CompositionSink,
+    ime: &RefCell<ImeSession>,
+    start: i32,
+    end: i32,
+) -> Result<(), Error> {
+    let update = ime.borrow_mut().set_selection(start, end);
+    apply(sink, update)
+}
+
+pub(crate) fn completed(
+    sink: &impl CompositionSink,
+    ime: &RefCell<ImeSession>,
+    canceled: bool,
+) -> Result<(), Error> {
+    let update = ime.borrow_mut().completed(canceled);
+    apply(sink, update)
+}
+
+fn apply(sink: &impl CompositionSink, update: ImeUpdate) -> Result<(), Error> {
+    match update {
+        ImeUpdate::Ignored => Ok(()),
+        ImeUpdate::Preedit {
+            text,
+            utf16_start,
+            utf16_end,
+        } => sink.sink_update_composition(&text, utf16_start, utf16_end),
+        ImeUpdate::Commit { text } => sink.sink_commit_composition(&text),
+        ImeUpdate::Clear => sink.sink_update_composition("", -1, -1),
+        ImeUpdate::Character { text } => {
+            let _accepted = sink.sink_key_pressed(&text)?;
+            sink.sink_key_released(&text)
+        }
+    }
+}
+
+/// Inherent IME methods shared by `EmbeddedHost` and `GpuHost`.
+macro_rules! impl_ime_api {
+    () => {
+        /// The WinUI edit context opened a composition.
+        pub fn ime_started(&self) -> Result<(), Error> {
+            $crate::ime::started(&self.ime)
+        }
+
+        /// True while a WinUI composition is open.
+        pub fn ime_composing(&self) -> bool {
+            $crate::ime::composing(&self.ime)
+        }
+
+        /// The preedit the edit context should read back. Empty when nothing is composing.
+        pub fn ime_document(&self) -> String {
+            $crate::ime::document(&self.ime)
+        }
+
+        /// Caret inside the preedit, in UTF-16 code units. `(0, 0)` when nothing is composing.
+        pub fn ime_selection(&self) -> (i32, i32) {
+            $crate::ime::selection(&self.ime)
+        }
+
+        /// Apply one `TextUpdating` from `CoreTextEditContext`.
+        pub fn ime_replace(
+            &self,
+            range_start: i32,
+            range_end: i32,
+            text: &str,
+            sel_start: i32,
+            sel_end: i32,
+        ) -> Result<(), Error> {
+            $crate::ime::replace(
+                self,
+                &self.ime,
+                range_start,
+                range_end,
+                text,
+                sel_start,
+                sel_end,
+            )
+        }
+
+        /// Apply one `SelectionUpdating` from `CoreTextEditContext`.
+        pub fn ime_select(&self, start: i32, end: i32) -> Result<(), Error> {
+            $crate::ime::select(self, &self.ime, start, end)
+        }
+
+        /// Apply `CompositionCompleted`. `canceled` drops the preedit.
+        pub fn ime_completed(&self, canceled: bool) -> Result<(), Error> {
+            $crate::ime::completed(self, &self.ime, canceled)
+        }
+    };
+}
+pub(crate) use impl_ime_api;
+
+/// Forwards composition calls to a host's inherent methods.
+macro_rules! impl_composition_sink {
+    ($Host:ident) => {
+        impl<C: slint::ComponentHandle> $crate::ime::CompositionSink for $Host<C> {
+            fn sink_update_composition(
+                &self,
+                preedit: &str,
+                utf16_start: i32,
+                utf16_end: i32,
+            ) -> Result<(), Error> {
+                Self::update_composition(self, preedit, utf16_start, utf16_end)
+            }
+            fn sink_commit_composition(&self, text: &str) -> Result<(), Error> {
+                Self::commit_composition(self, text)
+            }
+            fn sink_key_pressed(&self, text: &str) -> Result<bool, Error> {
+                Self::key_pressed(self, text)
+            }
+            fn sink_key_released(&self, text: &str) -> Result<(), Error> {
+                Self::key_released(self, text)
+            }
+        }
+    };
+}
+pub(crate) use impl_composition_sink;
 
 fn utf16_units(text: &str) -> usize {
     text.chars().map(char::len_utf16).sum()

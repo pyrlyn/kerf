@@ -15,7 +15,7 @@ use slint::platform::software_renderer::{
 use slint::platform::{PointerEventButton, WindowAdapter, WindowEvent, WindowEventDispatchResult};
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, PhysicalSize, SharedString};
 
-use crate::ime::{ImeSession, ImeUpdate};
+use crate::ime::ImeSession;
 use crate::keys::utf16_selection_to_utf8;
 
 use crate::{Error, platform};
@@ -384,71 +384,7 @@ impl<C: ComponentHandle> EmbeddedHost<C> {
         )
     }
 
-    /// The WinUI edit context opened a composition.
-    pub fn ime_started(&self) -> Result<(), Error> {
-        self.ime.borrow_mut().started();
-        Ok(())
-    }
-
-    /// True while a WinUI composition is open.
-    pub fn ime_composing(&self) -> bool {
-        self.ime.borrow().composing()
-    }
-
-    /// The preedit the edit context should read back. Empty when nothing is composing.
-    pub fn ime_document(&self) -> String {
-        self.ime.borrow().document().to_owned()
-    }
-
-    /// Caret inside the preedit, in UTF-16 code units. `(0, 0)` when nothing is composing.
-    pub fn ime_selection(&self) -> (i32, i32) {
-        self.ime.borrow().selection()
-    }
-
-    /// Apply one `TextUpdating` from `CoreTextEditContext`.
-    pub fn ime_replace(
-        &self,
-        range_start: i32,
-        range_end: i32,
-        text: &str,
-        sel_start: i32,
-        sel_end: i32,
-    ) -> Result<(), Error> {
-        let update =
-            self.ime
-                .borrow_mut()
-                .replace(range_start, range_end, text, sel_start, sel_end)?;
-        self.apply_ime(update)
-    }
-
-    /// Apply one `SelectionUpdating` from `CoreTextEditContext`.
-    pub fn ime_select(&self, start: i32, end: i32) -> Result<(), Error> {
-        let update = self.ime.borrow_mut().set_selection(start, end);
-        self.apply_ime(update)
-    }
-
-    /// Apply `CompositionCompleted`. `canceled` drops the preedit.
-    pub fn ime_completed(&self, canceled: bool) -> Result<(), Error> {
-        let update = self.ime.borrow_mut().completed(canceled);
-        self.apply_ime(update)
-    }
-
-    fn apply_ime(&self, update: ImeUpdate) -> Result<(), Error> {
-        match update {
-            ImeUpdate::Ignored => Ok(()),
-            ImeUpdate::Preedit {
-                text,
-                utf16_start,
-                utf16_end,
-            } => self.update_composition(&text, utf16_start, utf16_end),
-            ImeUpdate::Commit { text } => self.commit_composition(&text),
-            ImeUpdate::Clear => self.update_composition("", -1, -1),
-            ImeUpdate::Character { text } => {
-                let _accepted = self.key_pressed(&text)?;
-                self.key_released(&text)
-            }
-        }
-    }
+    crate::ime::impl_ime_api!();
 
     /// The host view gained or lost keyboard focus.
     pub fn focus_changed(&self, focused: bool) -> Result<(), Error> {
@@ -469,6 +405,8 @@ impl<C: ComponentHandle> EmbeddedHost<C> {
         dispatch_composition_window(&self.window, event_type, text, preedit, selection)
     }
 }
+
+crate::ime::impl_composition_sink!(EmbeddedHost);
 
 /// Delivers `event`. `true` when the scene accepted it.
 pub(crate) fn dispatch_window(window: &slint::Window, event: WindowEvent) -> Result<bool, Error> {

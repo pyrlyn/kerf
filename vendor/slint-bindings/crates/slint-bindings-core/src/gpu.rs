@@ -20,7 +20,7 @@ use slint::{ComponentHandle, LogicalPosition, PhysicalSize, SharedString};
 use crate::host::{
     check_scale, dispatch_composition_window, dispatch_window, move_focus_inside, send_window,
 };
-use crate::ime::{ImeSession, ImeUpdate};
+use crate::ime::ImeSession;
 use crate::keys::utf16_selection_to_utf8;
 use crate::{Error, Frame, platform};
 
@@ -572,64 +572,7 @@ impl<C: ComponentHandle> GpuHost<C> {
         )
     }
 
-    pub fn ime_started(&self) -> Result<(), Error> {
-        self.ime.borrow_mut().started();
-        Ok(())
-    }
-
-    pub fn ime_composing(&self) -> bool {
-        self.ime.borrow().composing()
-    }
-
-    pub fn ime_document(&self) -> String {
-        self.ime.borrow().document().to_owned()
-    }
-
-    pub fn ime_selection(&self) -> (i32, i32) {
-        self.ime.borrow().selection()
-    }
-
-    pub fn ime_replace(
-        &self,
-        range_start: i32,
-        range_end: i32,
-        text: &str,
-        sel_start: i32,
-        sel_end: i32,
-    ) -> Result<(), Error> {
-        let update =
-            self.ime
-                .borrow_mut()
-                .replace(range_start, range_end, text, sel_start, sel_end)?;
-        self.apply_ime(update)
-    }
-
-    pub fn ime_select(&self, start: i32, end: i32) -> Result<(), Error> {
-        let update = self.ime.borrow_mut().set_selection(start, end);
-        self.apply_ime(update)
-    }
-
-    pub fn ime_completed(&self, canceled: bool) -> Result<(), Error> {
-        let update = self.ime.borrow_mut().completed(canceled);
-        self.apply_ime(update)
-    }
-
-    fn apply_ime(&self, update: ImeUpdate) -> Result<(), Error> {
-        match update {
-            ImeUpdate::Ignored => Ok(()),
-            ImeUpdate::Preedit {
-                text,
-                utf16_start,
-                utf16_end,
-            } => self.update_composition(&text, utf16_start, utf16_end),
-            ImeUpdate::Commit { text } => self.commit_composition(&text),
-            ImeUpdate::Clear => self.update_composition("", -1, -1),
-            ImeUpdate::Character { text } => {
-                let _accepted = self.key_pressed(&text)?;
-                self.key_released(&text)
-            }
-        }
-    }
+    crate::ime::impl_ime_api!();
 
     pub fn focus_changed(&self, focused: bool) -> Result<(), Error> {
         send_window(
@@ -638,3 +581,5 @@ impl<C: ComponentHandle> GpuHost<C> {
         )
     }
 }
+
+crate::ime::impl_composition_sink!(GpuHost);
