@@ -1,3 +1,10 @@
+---
+title: Kerf research
+tags:
+  - kerf
+  - research
+---
+
 # Kerf — research
 
 How existing IDEs and editors split the core from plugins, and what Kerf takes from each. All sources were checked on 2026-10-09 unless a version is given. Facts without a primary source are marked **unverified**.

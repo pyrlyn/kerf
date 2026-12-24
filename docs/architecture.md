@@ -1,3 +1,12 @@
+---
+title: Kerf architecture
+aliases:
+  - Architecture
+tags:
+  - kerf
+  - architecture
+---
+
 # Kerf — architecture
 
 The contracts every other Kerf task builds on: the core boundary, the plugin
@@ -7,38 +16,38 @@ versioning.
 
 Sources were checked on 2026-10-18 unless a version is given. Facts without a
 primary source are marked **unverified**. Borrowed ideas link to
-[research.md](../research.md). Approval is the creator's; unsettled decisions
-are listed in [Open points for the creator](#open-points-for-the-creator).
+[[research|research.md]]. Approval is the creator's; unsettled decisions
+are listed in [[#8. Decisions on the open points|Open points for the creator]].
 
 ## 1. Settled direction
 
 Already fixed by the creator ([AGENTS.md](../AGENTS.md),
-[research.md §1](../research.md#1-conclusion),
-[research.md §5](../research.md#5-open-questions)):
+[[research#1. Conclusion|research.md §1]],
+[[research#5. Open questions|research.md §5]]):
 
 - The plugin contract is cox's — `cox-plugin-api`, `cox-plugin` — as is:
   manifest, ABI, grants, install flow, SDK. Kerf extends the permission set;
   it does not fork the contract.
 - Plugin ABI: core WASM modules called with JSON through extism
   (`cox:host/v1`), hosted by the shared `wasm-plugin-host` crate. No WIT
-  components ([research.md §5](../research.md#5-open-questions), settled
+  components ([[research#5. Open questions|research.md §5]], settled
   2026-10-09).
 - Licence: `GPL-3.0-or-later OR LicenseRef-kerf-Royalty-Free`, plus a
   commercial licence — the same terms as cox, so host code may be taken from
-  cox ([research.md §5](../research.md#5-open-questions), settled 2026-10-09).
+  cox ([[research#5. Open questions|research.md §5]], settled 2026-10-09).
 - Plugins never spawn processes. A plugin declares a command; the core checks
   it against the plugin's permissions and runs it
-  ([research.md §3](../research.md#3-what-kerf-takes) item 3).
+  ([[research#3. What Kerf takes|research.md §3]] item 3).
 - Everything a plugin, a language server, a debug adapter or a repository
   writes is untrusted input. Every queue and buffer it can grow has a hard cap.
 
-Still open in [research.md §5](../research.md#5-open-questions): plugin UI
+Still open in [[research#5. Open questions|research.md §5]]: plugin UI
 (cox `Widget` tree or weft). It is not a contract T2–T4 need, so this
 document does not settle it. The mobile plugin backend is settled in
-[research.md §8](../research.md#8-mobile-plugin-backend-t15): wasmtime's
+[[research#8. Mobile plugin backend (T15)|research.md §8]]: wasmtime's
 Pulley interpreter behind the same host API (`kerf-plugin` feature
 `interpreter`, on by default for iOS and Android). The window is
-settled in [research.md §7](../research.md#7-ui-shell-t12): native hosts over
+settled in [[research#7. UI shell (T12)|research.md §7]]: native hosts over
 a C ABI, with a Slint editor surface embedded through slint-bindings (the
 creator, 2026-10-20; replaces Kerf's own GPU renderer, `plan/T16`).
 
@@ -54,16 +63,16 @@ own:
 | Rendering | Drawing the editor surface and host UI. Plugin UI is data the core draws (cox's closed `Widget` tree shape); plugins never supply drawing code. |
 | Text buffer | Rope-backed document storage, edits, undo and redo (T2.1). |
 | Event loop | A single-threaded loop with bounded queues and back-pressure (T2.2). |
-| Semantic layer | tree-sitter parse per file, incremental re-parse, symbol index (T3). Language servers *add to* this layer; they never replace it ([research.md §1](../research.md#1-conclusion), [research.md §3](../research.md#3-what-kerf-takes) item 4). |
+| Semantic layer | tree-sitter parse per file, incremental re-parse, symbol index (T3). Language servers *add to* this layer; they never replace it ([[research#1. Conclusion\|research.md §1]], [[research#3. What Kerf takes\|research.md §3]] item 4). |
 
 Everything else is either a sandboxed WASM plugin or a separate process the
 core starts (language server, debug adapter, build/task). Language-server and
 debug-adapter *clients* are host-side code — they are not plugins and run
 outside the sandbox. That split follows Zed (extensions supply launch
 commands; the IDE implements the LSP and DAP clients —
-[research.md §2 Zed](../research.md#2-survey)) and cox (processes a plugin
+[[research#2. Survey|research.md §2 Zed]]) and cox (processes a plugin
 declares are spawned by the host under `sandbox::Policy` —
-[research.md §3](../research.md#3-what-kerf-takes) item 3).
+[[research#3. What Kerf takes|research.md §3]] item 3).
 
 ### 2.2 Crate map
 
@@ -91,10 +100,10 @@ Shared engines Kerf depends on rather than copies:
 
 - `wasm-plugin-host` (listepo/crates-packages, MIT OR Apache-2.0) — extism
   host, lanes, limits, package layout
-  ([research.md §4](../research.md#4-our-repositories)).
+  ([[research#4. Our repositories|research.md §4]]).
 - `cox-plugin-api` — manifest and ABI types (T4 extends it).
 - cox's `sandbox::Policy` shape for wrapping every spawned process
-  ([research.md §3](../research.md#3-what-kerf-takes) item 3).
+  ([[research#3. What Kerf takes|research.md §3]] item 3).
 
 Workspace trust (§6) is a small state machine; it can live in `kerf-core` or a
 later `kerf-trust` crate. Default: `kerf-core`, until it grows.
@@ -104,7 +113,7 @@ later `kerf-trust` crate. Default: `kerf-core`, until it grows.
 These are the types the tasks must agree on so `kerf-semantic` never depends
 on buffer internals and LSP results can merge later
 ([ideas.md](../ideas.md), IntelliJ inspections over the index —
-[research.md §3](../research.md#3-what-kerf-takes) item 4):
+[[research#3. What Kerf takes|research.md §3]] item 4):
 
 1. **Edit event.** A buffer edit emits an event with the old and new byte
    ranges and the line/column positions before and after. T2.1 defines it;
@@ -122,7 +131,7 @@ on buffer internals and LSP results can merge later
 
 Kerf loads plugins exactly as cox does — `cox:host/v1`, extism, one
 `PluginHost` per plugin from `wasm-plugin-host`
-([research.md §4](../research.md#4-our-repositories)). Kerf adds no second
+([[research#4. Our repositories|research.md §4]]). Kerf adds no second
 ABI.
 
 ### 3.1 Package and manifest
@@ -136,7 +145,7 @@ ABI.
   (`wasm-plugin-host` package layout; cox §1).
 - The package digest is a SHA-256 of the tree (manifest, wasm, `bin/`), so
   swapping a shipped binary cannot avoid a new approval
-  ([research.md §4](../research.md#4-our-repositories)).
+  ([[research#4. Our repositories|research.md §4]]).
 - `plugin.toml` is `deny_unknown_fields`. Fields: `api = 1`, `id`
   (`^[a-z][a-z0-9-]{1,23}$`), `version`, `wasm`, `[limits]` (`memory_mib`,
   `call_ms`), `[capabilities]`, and the declarative tables `[[provider]]`,
@@ -145,15 +154,15 @@ ABI.
 
 **Manifest is read without running code** — capabilities, activation triggers
 and process declarations are static data (VS Code's `contributes` /
-`activationEvents` shape — [research.md §2 VS Code](../research.md#2-survey),
-[research.md §3](../research.md#3-what-kerf-takes) item 2). The WASM module is
+`activationEvents` shape — [[research#2. Survey|research.md §2 VS Code]],
+[[research#3. What Kerf takes|research.md §3]] item 2). The WASM module is
 not instantiated to answer "what does this plugin do?".
 
 ### 3.2 Grants
 
 - A plugin runs only under a grant that names its package digest and its
   capabilities. Changed bytes or wider capabilities ask again
-  (cox `docs/design/plugins.md` §3; [research.md §4](../research.md#4-our-repositories)).
+  (cox `docs/design/plugins.md` §3; [[research#4. Our repositories|research.md §4]]).
 - The granted list is one line per capability (cox §3). Kerf's IDE families
   join that list in §4.3.
 - Headless and ACP never approve; only already-granted plugins load (cox §3).
@@ -167,7 +176,7 @@ not instantiated to answer "what does this plugin do?".
 | --- | --- |
 | Discover | Read `plugin.toml`, check `api`, id and schema. No wasm. |
 | Activate | Instantiate only when a trigger fires (§3.4). Then `cox_init` runs once; anything not granted is dropped with a notice (cox §4). |
-| Run | One worker thread per plugin, two bounded lanes: control 16, events 256. A full lane answers `Busy`. A watchdog cancels a call at its deadline. Memory cap 16 MiB default, 64 MiB max. WASI off; no extism HTTP ([research.md §4](../research.md#4-our-repositories), `wasm-plugin-host` `src/host.rs`). |
+| Run | One worker thread per plugin, two bounded lanes: control 16, events 256. A full lane answers `Busy`. A watchdog cancels a call at its deadline. Memory cap 16 MiB default, 64 MiB max. WASI off; no extism HTTP ([[research#4. Our repositories\|research.md §4]], `wasm-plugin-host` `src/host.rs`). |
 | Fail | A trap, timeout or malformed reply is a warning and an absence, never a crash of the IDE (cox §6 D14, [AGENTS.md](../AGENTS.md)). Three consecutive failures disable that export for the session (cox §4). |
 | Disable / remove | `plugin disable` clears the grant; remove deletes the package and its kv, and revokes grants (cox §1c). |
 
@@ -177,7 +186,7 @@ at their own tighter caps, all under `limits.call_ms`.
 ### 3.4 Lazy activation
 
 Activation triggers are declared in the manifest and read without running
-plugin code ([research.md §3](../research.md#3-what-kerf-takes) item 2, VS
+plugin code ([[research#3. What Kerf takes|research.md §3]] item 2, VS
 Code). Kerf derives the primary triggers from the declarative tables so a
 language plugin loads when its language appears:
 
@@ -197,13 +206,13 @@ No host function spawns a process (cox §10). WASI is off. Processes a plugin
 brings — `[[mcp]]`, `[[external_agents]]`, and Kerf's `[[language_servers]]`
 and `[[debug_adapters]]` — are spawned by the *core* under the sandbox policy
 after the grant is checked. A plugin returns (declares) the command; it never
-runs it ([research.md §3](../research.md#3-what-kerf-takes) item 3,
+runs it ([[research#3. What Kerf takes|research.md §3]] item 3,
 [AGENTS.md](../AGENTS.md)).
 
 ## 4. IDE permission set and manifest tables (T4.1 and T4.2)
 
 Permission families are settled in
-[research.md §1](../research.md#1-conclusion): **buffer, LSP, DAP, index,
+[[research#1. Conclusion|research.md §1]]: **buffer, LSP, DAP, index,
 terminal, git**. Kerf extends cox's permission set; it does not replace
 cox's existing families (`events`, `hooks`, `tools`, `invoke`, `net`, `fs`,
 `decide`, `ui.*`, `model`, `kv`, `context`, …). A Kerf plugin may use both.
@@ -303,7 +312,7 @@ again (cox §3, digest-bound grants).
 
 Runtime command resolution (Zed's `language-server-command` returns
 `{command, args, env}` at run time —
-[research.md §2 Zed](../research.md#2-survey)) is *not* in this contract.
+[[research#2. Survey|research.md §2 Zed]]) is *not* in this contract.
 v1's manifest command is the only source (§8 decision 3).
 
 ### 4.4 Host functions for the new families
@@ -340,7 +349,7 @@ they can grow has a hard cap (AGENTS.md hard rule).
 3. Grant check: `lsp:<name> …` / `dap:<name> …` present for this plugin
    digest (§3.2).
 4. `kerf-process` wraps argv in the sandbox policy (cox `sandbox::Policy`
-   shape — [research.md §3](../research.md#3-what-kerf-takes) item 3) and
+   shape — [[research#3. What Kerf takes|research.md §3]] item 3) and
    spawns stdio pipes. Environment is cleared except what the declaration
    needs (cox clears env for MCP servers, cox §7c).
 5. One client instance per **(workspace root, server name)**. A second root
@@ -380,7 +389,7 @@ queues (§2.3 item 2).
 ### 5.4 Builds and tasks
 
 Builds and tasks are also processes the core starts
-([research.md §1](../research.md#1-conclusion)). They are user-initiated or
+([[research#1. Conclusion|research.md §1]]). They are user-initiated or
 debug-initiated in v1; a plugin-initiated build is not in the permission
 families (§8 decision 5). Same sandbox wrap, same caps table (queue/buffer
 caps at least).
@@ -388,8 +397,8 @@ caps at least).
 ## 6. Workspace Trust
 
 Taken from VS Code: Restricted Mode disables debugging and non-opted-in
-extensions ([research.md §2 VS Code](../research.md#2-survey),
-[research.md §3](../research.md#3-what-kerf-takes) item 2).
+extensions ([[research#2. Survey|research.md §2 VS Code]],
+[[research#3. What Kerf takes|research.md §3]] item 2).
 
 | State | LSP | DAP | Tasks/builds | Project plugins | User plugins |
 | --- | --- | --- | --- | --- | --- |
@@ -410,7 +419,7 @@ Rules:
 
 Implementation (T7): `kerf_core::trust`. `TrustStore` holds canonical folder
 roots in memory; a trusted root covers its subfolders, as in VS Code and Zed
-([research.md §2](../research.md#2-survey)). Every LSP, DAP and task spawn
+([[research#2. Survey|research.md §2]]). Every LSP, DAP and task spawn
 calls `TrustStore::authorize(cwd, SpawnKind)` and gets a `SpawnPermit` or a
 typed `TrustError`. The permit has no public constructor, so `kerf-process`
 spawn functions take it by value and run the process in `permit.cwd()`.
@@ -423,8 +432,8 @@ read cap, a 1024-root cap, absolute roots only and an atomic write.
 ## 7. Interface versioning
 
 Following cox's rules (cox §4, §15.7) and the borrowed shapes
-([research.md §3](../research.md#3-what-kerf-takes) item 5 — Visual Studio
-versioned RPC contracts; [research.md §2 Zed](../research.md#2-survey) —
+([[research#3. What Kerf takes|research.md §3]] item 5 — Visual Studio
+versioned RPC contracts; [[research#2. Survey|research.md §2 Zed]] —
 versioned WIT, which Kerf deliberately does *not* take):
 
 1. **`cox:host/v1` is not forked.** Kerf registers the same namespace and
