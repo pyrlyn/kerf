@@ -7,7 +7,7 @@
 | rustc, cargo, rustfmt, clippy | mise (`mise.toml`, 1.99.0) | Build, format, lint | https://github.com/rust-lang/rust |
 | mise | system | Pins the Rust toolchain | https://github.com/jdx/mise |
 | ketch | mise (`mise.toml`, `github:pyrlyn/ketch`) | `kerf-binaries` installs language servers and debug adapters through its CLI; the crate's tests run it | https://github.com/pyrlyn/ketch |
-| Xcode 27 (Swift 6.4, SwiftPM, `swift-format`) | system (Mac App Store); CI: the `xcode-27` image, selected by pyrlyn/ci `setup-xcode` | Builds, lints and tests the macOS host in `macos/` | https://developer.apple.com/xcode/ |
+| Xcode 27 (Swift 6.4, SwiftPM, `swift-format`) | system (Mac App Store); CI: the `xcode-27` image; `swift-format` runs from the `swift:6.4.4-noble` image on Linux | Builds, lints and tests the macOS host in `macos/` | https://developer.apple.com/xcode/ |
 | fontconfig headers (`libfontconfig1-dev`) | apt, CI Linux runners only | `kerf-slint`: Slint's text stack links fontconfig to find fonts on Linux | https://gitlab.freedesktop.org/fontconfig/fontconfig |
 | GTK 4 headers (`libgtk-4-dev`) | apt (Ubuntu 24.04: GTK 4.14); CI Linux runners and the Lima test VM | `kerf-gtk`: the Linux host links GTK 4 | https://gitlab.gnome.org/GNOME/gtk |
 | Xvfb (`xvfb`) | apt, CI Linux runners and the Lima test VM | A virtual X display for the `kerf-gtk` host test | https://gitlab.freedesktop.org/xorg/xserver |

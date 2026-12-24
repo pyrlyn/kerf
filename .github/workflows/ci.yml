@@ -1,10 +1,12 @@
-# Rust CI through pyrlyn/ci's ci-rust.yml (fmt once, then clippy --all-targets
-# with -D warnings, check and cargo test per target). Targets: Linux x86_64,
-# macOS arm64 (aarch64-apple-darwin on the xcode-27 image) and Windows x86_64.
-# Intel macOS (x86_64-apple-darwin) is not supported. When the repository
-# variable MACOS_CI_DISABLED is set the macOS entry drops out of the matrix
-# (the same pattern as scull's ci.yml).
-# Shared workflows: https://github.com/pyrlyn/ci/blob/main/docs/reusable-workflows.md
+# The macOS host in macos/: swift-format, then the build and the tests. The Rust jobs came from
+# ci-rust.yml of pyrlyn/ci, which is gone, so cargo fmt, clippy and test do not run here. When the
+# repository variable MACOS_CI_DISABLED is set, the macOS job is skipped.
+#
+# Order: swift-format on Linux, then macOS. A failed job stops the rest.
+# A pull request starts CI once, when it is opened or marked ready for review; drafts and later
+# pushes start nothing. Comment `/ci` or `run ci` on the pull request to run it for the last commit
+# (ci-command.yml). GitHub does not count such a run on the pull request, so `manual-result` copies
+# its result to the commit.
 name: ci
 
 on:
@@ -12,12 +14,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review]
   workflow_dispatch:
 
+# A pull request and the manual runs on its branch share a group, so a new run replaces the old one.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'push' && github.ref || github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 permissions:
   contents: read
@@ -26,10 +29,25 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # swift-format needs no Apple SDK. The image has Swift 6.4, like Xcode 27.
+  swift-format:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    container: swift:6.4.4-noble
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: macos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Format
+        run: swift format lint --strict -r Sources Tests Package.swift
+
   macos-host:
-    if: >-
-      vars.MACOS_CI_DISABLED != 'true'
-      && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    needs: swift-format
+    if: vars.MACOS_CI_DISABLED != 'true'
     # Fork pull requests keep the hosted label: a self-hosted runner would run their code.
     runs-on: xcode-27
     timeout-minutes: 60
@@ -44,8 +62,6 @@ jobs:
           install_args: rust
       - name: Build the C ABI library
         run: cargo build --locked -p kerf-ffi
-      - name: Format
-        run: xcrun swift-format lint --strict -r Sources Tests Package.swift
       - name: Build
         run: swift build --arch arm64
       - name: tests skipped (SKIP_CI_TESTS)
@@ -54,3 +70,13 @@ jobs:
       - if: vars.SKIP_CI_TESTS != 'true' && env.SKIP_CI_TESTS != 'true'
         name: Test
         run: swift test --arch arm64
+
+  manual-result:
+    name: manual result
+    needs: [swift-format, macos-host]
+    if: always() && github.event_name == 'workflow_dispatch'
+    permissions:
+      statuses: write
+    uses: pyrlyn/ci/.github/workflows/ci-report.yml@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+    with:
+      needs: ${{ toJSON(needs) }}
