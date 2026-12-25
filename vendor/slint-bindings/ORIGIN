@@ -1,0 +1,8 @@
+Vendored from https://github.com/pyrlyn/slint-bindings
+commit 9c1b353e114c83d5cb03cb61d504a166ed49efa1
+
+That repository is archived and pins Slint 1.18.1. The manifests here pin
+1.19.1 so Kerf's `slint` and `slint-build` can move with them. IME forwarding
+on `EmbeddedHost` and `GpuHost` lives in `ime.rs` once, because those two
+impls were copies of the same methods. Licence: Apache-2.0 (LICENSE in this
+directory).

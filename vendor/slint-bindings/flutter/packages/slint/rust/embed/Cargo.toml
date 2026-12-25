@@ -1,0 +1,10 @@
+[package]
+name = "slint-embed"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Shared Slint embedding: software platform, Dart FFI events, UI-thread guard."
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "renderer-software"] }
