@@ -1,0 +1,33 @@
+[package]
+name = "slint-bindings-core"
+description = "Host-driven Slint embedding: a custom platform that renders into a caller-owned pixel buffer."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+repository = "https://github.com/pyrlyn/slint-bindings"
+publish = false
+
+[dependencies]
+# Versions inlined: this crate is a path dependency of Kerf, not a Kerf
+# workspace member, so it cannot use `workspace = true`.
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "renderer-software"] }
+slint-embed = { path = "../../flutter/packages/slint/rust/embed" }
+i-slint-core = { version = "=1.19.1", default-features = false, features = ["image-decoders", "svg"] }
+slint-interpreter = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18"] }
+slint-dart-interpreter = { path = "../../flutter/packages/slint_build/interpreter" }
+thiserror = "2.0.21"
+
+# FemtoVG's wgpu renderer is the public GPU API (Slint has no public Skia
+# renderer). It stays off the Linux build: Skia is a multi-gigabyte compile,
+# and this feature set is what actually pulls wgpu in.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "renderer-software", "renderer-femtovg-wgpu", "unstable-wgpu-30"] }
+pollster = "0.4.0"
+
+[package.metadata.cargo-machete]
+# Feature-unification dependency for image and SVG decoding (see the original
+# slint-bindings workspace manifest). The host also calls into it for
+# composition and the focus chain; the ignore stays so dropping those calls
+# does not look like an unused crate.
+ignored = ["i-slint-core"]
