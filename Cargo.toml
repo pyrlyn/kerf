@@ -62,7 +62,7 @@ tokio-util = { version = "0.7.20", features = ["codec"] }
 # rejected: it allocates whatever `Content-Length` the peer sends.
 jsonrpsee-types = "0.26.1"
 # Installed-size audit in `kerf-binaries`; does not follow symlinks by default.
-walkdir = "2.5.0"
+walkdir = "3.0.0"
 # Fixture digests in `kerf-binaries` tests.
 sha2 = "0.11.1"
 hex = "0.4.3"
