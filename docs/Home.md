@@ -57,6 +57,7 @@ Hosts and the boundary to them:
 
 - [[Build]]: toolchain, build, test, lint and CI.
 - [[Usage]]: running the hosts, the remote host, library entry points and the files Kerf keeps.
+- [[2026-12-27-review-notes|Review notes (Dec 27)]]: findings of the Dec 27 repository review.
 
 ## Files outside the vault
 
