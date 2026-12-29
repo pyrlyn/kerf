@@ -58,7 +58,7 @@ workflows: ci: {
 			}, {
 				uses: shared.#Actions.mise.ref
 				with: {
-					version:      "2026.12.9"
+					version:      "2026.12.15"
 					install_args: "rust"
 				}
 			}, {
