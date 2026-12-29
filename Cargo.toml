@@ -83,7 +83,7 @@ httpmock = "0.8.3"
 # would run the repository's hooks and config-driven commands. Default
 # features off: no network, so no push; libgit2 vendored for one version on
 # every host.
-git2 = { version = "0.21.0", default-features = false, features = ["vendored-libgit2"] }
+git2 = { version = "0.22.0", default-features = false, features = ["vendored-libgit2"] }
 # PTY per terminal tab for `kerf-terminal`: wezterm's crate, the one that also
 # drives ConPTY on Windows behind the same API; spawns a `CommandBuilder` in a
 # working directory the trust check chose.
