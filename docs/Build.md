@@ -16,7 +16,7 @@ then `mise install`.
 
 | Tool | Version | Source of the pin |
 | --- | --- | --- |
-| mise | at least 2026.11.14 | `min_version` in `mise.toml` |
+| mise | at least 2026.12.15 | `min_version` in `mise.toml` |
 | Rust (with `rustfmt`, `clippy`) | 1.100.1 | `mise.toml` |
 | Minimum supported Rust | 1.99, edition 2024 | `[workspace.package]` in [Cargo.toml](../Cargo.toml) |
 | ketch | 0.0.4 | `mise.toml`; the [[kerf-binaries]] tests run the real binary |
