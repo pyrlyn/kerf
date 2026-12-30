@@ -72,7 +72,7 @@ fn error(scm: *mut KerfScm) -> KerfScmError {
 /// the machine's global config says.
 fn repo(dir: &Path) {
     let mut opts = git2::RepositoryInitOptions::new();
-    let repo = git2::Repository::init_opts(dir, opts.initial_head("main")).unwrap();
+    let repo = git2::Repository::init_opts(dir, opts.initial_head("main").unwrap()).unwrap();
     let mut config = repo.config().unwrap();
     config.set_str("user.name", "Kerf Test").unwrap();
     config.set_str("user.email", "test@kerf.invalid").unwrap();
