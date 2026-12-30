@@ -55,7 +55,7 @@ pub struct FileDiff {
 pub(crate) fn file_diff(repo: &Repository, group: Group, path: &Path) -> Result<FileDiff, Error> {
     let mut opts = DiffOptions::new();
     // The host's path is a literal file name, never a glob.
-    opts.pathspec(path)
+    opts.pathspec(path)?
         .disable_pathspec_match(true)
         .ignore_submodules(true)
         .max_size(i64::try_from(MAX_DIFF_FILE_BYTES).unwrap_or(i64::MAX));

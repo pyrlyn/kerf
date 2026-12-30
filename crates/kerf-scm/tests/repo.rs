@@ -22,7 +22,7 @@ fn repo() -> (TempDir, Scm) {
     let dir = tempfile::tempdir().unwrap();
     let repo = Repository::init_opts(
         dir.path(),
-        RepositoryInitOptions::new().initial_head("main"),
+        RepositoryInitOptions::new().initial_head("main").unwrap(),
     )
     .unwrap();
     let mut config = repo.config().unwrap();
