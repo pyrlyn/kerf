@@ -9,7 +9,7 @@
 use std::io::{self, Read, Write};
 
 use jsonrpsee_types::{Id, InvalidRequest, Request, Response, ResponsePayload};
-use kerf_core::BoundedQueue;
+use kerf_core::{BoundedQueue, QueueFull};
 use serde_json::Value;
 use serde_json::value::RawValue;
 use tokio_util::bytes::BytesMut;
@@ -134,12 +134,10 @@ impl Connection {
     fn take(&mut self, line: Result<Option<String>, LinesCodecError>) -> bool {
         match line {
             Ok(Some(line)) => {
-                if self.queue.is_full() {
+                if let Err(QueueFull(line)) = self.queue.try_push(line) {
                     let id = request_id(&line);
                     let cap = self.queue.capacity();
                     self.answer(id, Err(RemoteError::Busy { cap }));
-                } else {
-                    let _ = self.queue.try_push(line);
                 }
                 true
             }

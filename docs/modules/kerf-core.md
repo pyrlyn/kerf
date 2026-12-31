@@ -18,7 +18,7 @@ grow past their cap. It depends on no other workspace crate and exports no rope 
 | `TextBuffer` | [src/buffer.rs](../../crates/kerf-core/src/buffer.rs) | Rope-backed text with replace-edits (`apply`), `undo` and `redo`. The undo stack holds at most 1,000 entries. |
 | `Editor` | [src/editor.rs](../../crates/kerf-core/src/editor.rs) | One buffer with a cursor and a selection anchor: `insert`, `backspace`, `move_left`, `move_right`, `select_left`, `select_right`, `select`, `undo`, `redo`, and `frame` for drawing. Steps are whole characters, not grapheme clusters. |
 | `EditEvent` | [src/event.rs](../../crates/kerf-core/src/event.rs) | What every applied edit emits: byte ranges and positions, with no rope type, so [[kerf-semantic]] never depends on buffer internals. |
-| `BoundedQueue`, `QueueFull` | [src/queue.rs](../../crates/kerf-core/src/queue.rs) | A FIFO queue with a hard cap that answers `QueueFull` instead of growing or blocking. |
+| `BoundedQueue`, `QueueFull` | [src/queue.rs](../../crates/kerf-core/src/queue.rs) | A FIFO queue with a hard cap that hands a rejected item back in `QueueFull` instead of growing or blocking. |
 | `EventLoop` | [src/event_loop.rs](../../crates/kerf-core/src/event_loop.rs) | A single-threaded loop over a bounded inbox and outbox; the default capacity is 256. |
 | `Render`, `Frame` | [src/render.rs](../../crates/kerf-core/src/render.rs) | The rendering contract: the core says what is shown (buffer, cursor, line, column, anchor) and a shell crate draws it. [[kerf-slint]] implements it. |
 | `read_text` | [src/file.rs](../../crates/kerf-core/src/file.rs) | Reads a UTF-8 text file under a size cap. |
