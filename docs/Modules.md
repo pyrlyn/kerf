@@ -46,11 +46,12 @@ graph TD
   inspect --> semantic
   complete[kerf-complete] --> core
   lsp[kerf-lsp]
+  dap[kerf-dap]
   binaries[kerf-binaries]
 ```
 
-`kerf-lsp`, `kerf-binaries`, `kerf-scm`, `kerf-plugin` and `kerf-plugin-lock` depend on no other
-workspace crate.
+`kerf-lsp`, `kerf-dap`, `kerf-binaries`, `kerf-scm`, `kerf-plugin` and `kerf-plugin-lock` depend on no
+other workspace crate.
 
 ## Index
 
@@ -59,6 +60,7 @@ workspace crate.
 | [[kerf-core]] | library | Text buffer with undo and redo, editor, edit events, bounded queues, event loop, the `Render` trait, Workspace Trust. |
 | [[kerf-semantic]] | library | Incremental tree-sitter parse per file and a symbol index; merges language-server answers. |
 | [[kerf-lsp]] | library, test binary `kerf-fake-lsp` | Language-server client: JSON-RPC over stdio with caps on everything the server sends. |
+| [[kerf-dap]] | library | Debugger model: a Debug Adapter Protocol session with breakpoints, threads, call stack, variables and stepping, every list capped. |
 | [[kerf-inspect]] | library | The `kerf_inspect` plugin contract, a runner that checks replies, quick fixes as one undoable edit. |
 | [[kerf-complete]] | library | Fill-in-the-middle client for inline completion with a timeout, size caps and cancellation. |
 | [[kerf-plugin]] | library | WASM plugin host: manifest reading, activation triggers, lifecycle, crash-to-disable. |

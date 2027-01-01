@@ -3413,6 +3413,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kerf-dap"
+version = "0.0.0"
+dependencies = [
+ "kerf-lsp",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "kerf-ffi"
 version = "0.0.0"
 dependencies = [

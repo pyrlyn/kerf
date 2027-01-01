@@ -28,6 +28,7 @@ Core and semantic layer:
 - [[kerf-core]]: text buffer, editor, event loop, Workspace Trust.
 - [[kerf-semantic]]: tree-sitter parse and symbol index.
 - [[kerf-lsp]]: language-server client.
+- [[kerf-dap]]: debugger session model.
 - [[kerf-inspect]]: inspections with quick fixes.
 - [[kerf-complete]]: local inline completion.
 
