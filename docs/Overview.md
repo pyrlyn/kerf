@@ -56,9 +56,6 @@ Only what the plan files say:
 
 - **macOS IDE views** (T19, open): the IDE screens in AppKit, fed by the screen models. Its first
   subtask, the `KerfUI` kit of tokens and controls, is done; the other ten are not started.
-- **Mobile plugin backend** (T15, in progress): plugins on wasmtime's Pulley interpreter for iOS
-  and Android. The `interpreter` feature exists in [[kerf-plugin]]; the task card records one
-  step left, moving the `wasm-plugin-host` pin to the merged commit.
 - **Process supervision and debugging.** [[architecture#2.2 Crate map]] names `kerf-process`
   (spawn, supervise, cap and stop LSP, DAP and task processes) and `kerf-dap` (the debug-adapter
   client) as approved crates that their first task creates. Neither exists yet.
@@ -71,9 +68,9 @@ What Kerf depends on, as the build files pin it:
 
 | Project | What Kerf takes | Where |
 | --- | --- | --- |
-| cox | `cox-plugin-api`: the plugin manifest and ABI types, taken as is | git pin in [Cargo.toml](../Cargo.toml), used by [[kerf-plugin]] |
+| cox | `cox-plugin-api`: the plugin manifest and ABI types, taken as is | git pin in [Cargo.toml](../Cargo.toml), used by [[kerf-plugin]]. The pin points to the archived Rust sources: the current cox is a Kotlin project without this crate |
 | pyrlyn/crates | `wasm-plugin-host`: the extism engine (worker per plugin, lanes, deadlines, memory cap, package layout) | git pin in [Cargo.toml](../Cargo.toml), used by [[kerf-plugin]], [[kerf-plugin-manager]], [[kerf-workspace]] |
-| pyrlyn/slint-bindings | `slint-bindings-core`: host-driven Slint embedding | git pin in [Cargo.toml](../Cargo.toml), used by [[kerf-slint]] |
+| pyrlyn/slint-bindings | `slint-bindings-core`: host-driven Slint embedding | copied into [vendor/slint-bindings](../vendor/slint-bindings), because that repository is archived; used by [[kerf-slint]] |
 | ketch | The `ketch` command line that installs release assets by checksum | pinned in [mise.toml](../mise.toml), driven by [[kerf-binaries]] |
 | runa | The fill-in-the-middle HTTP endpoint `/v1/infill` | called by [[kerf-complete]]; not a build dependency |
 | pyrlyn/tools | `ptools`, behind the `mise run sweep` tasks | pinned in [mise.toml](../mise.toml) |

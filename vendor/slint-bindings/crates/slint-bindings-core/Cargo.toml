@@ -9,8 +9,8 @@ repository = "https://github.com/pyrlyn/slint-bindings"
 publish = false
 
 [dependencies]
-# Versions inlined: this crate is a path dependency of Kerf, not a Kerf
-# workspace member, so it cannot use `workspace = true`.
+# Versions inlined, so that every pin of the vendored crates is in their own
+# manifests. docs/modules/kerf-slint.md says how to update them.
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "renderer-software"] }
 slint-embed = { path = "../../flutter/packages/slint/rust/embed" }
 i-slint-core = { version = "=1.19.1", default-features = false, features = ["image-decoders", "svg"] }

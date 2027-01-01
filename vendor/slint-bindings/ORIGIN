@@ -6,3 +6,5 @@ That repository is archived and pins Slint 1.18.1. The manifests here pin
 on `EmbeddedHost` and `GpuHost` lives in `ime.rs` once, because those two
 impls were copies of the same methods. Licence: Apache-2.0 (LICENSE in this
 directory).
+
+How to move the Slint pins: "Updating Slint" in docs/modules/kerf-slint.md.

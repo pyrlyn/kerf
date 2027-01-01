@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: done
 priority: P3
 complexity: 5
 readiness: 70%
@@ -16,5 +16,3 @@ Plan (approved by the creator: wasmtime's Pulley interpreter through a `pulley` 
 2. Kerf: bump the `wasm-plugin-host` git pin to the merged commit; `kerf-plugin` feature `interpreter` forwards to `wasm-plugin-host/pulley`, and iOS and Android targets turn it on.
 3. CI runs `cargo test -p kerf-plugin --features interpreter` beside the default run; `crates/kerf-plugin/tests/plugins.rs` stays unchanged.
 4. `research.md` §8: candidates with primary sources, the choice and its limits; `toolchain.md` row.
-
-Left: steps 1, 3 and 4 and the `interpreter` feature landed in pyrlyn/kerf#39 (`2159dd0`), but the root `Cargo.toml` still pins `wasm-plugin-host` to the pull-request commit `8ebbef6` instead of pyrlyn/crates#107's merge commit `50b7cc4`.

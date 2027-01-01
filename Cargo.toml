@@ -107,7 +107,7 @@ kerf-core = { path = "crates/kerf-core" }
 # it is not on crates.io, where the name `wasm_plugin_host` already belongs to
 # an unrelated crate. Its `pulley` feature (T15) runs plugins on wasmtime's
 # interpreter for iOS and Android.
-wasm-plugin-host = { git = "https://github.com/pyrlyn/crates", rev = "8ebbef6038ce32cdc22ef61803c4e567a4ea7289" }
+wasm-plugin-host = { git = "https://github.com/pyrlyn/crates", rev = "50b7cc4d2ad7cd73e6e8ce3de3830118d7e093f3" }
 # cox's plugin contract: `PluginManifest` and the ABI payloads (`InitIn`,
 # `InitOut`). Kerf takes the contract as is; not on crates.io, so a git pin.
 cox-plugin-api = { git = "https://github.com/pyrlyn-archive/cox", rev = "0fd02a1e88144ac85bf24ce1114d5082e59d172e" }
