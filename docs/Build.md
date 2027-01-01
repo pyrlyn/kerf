@@ -78,7 +78,7 @@ swift build --arch arm64
 swift test --arch arm64
 ```
 
-CI also lints the Swift sources:
+CI also lints the Swift sources, on Linux with `swift format`. On a Mac:
 
 ```bash
 xcrun swift-format lint --strict -r Sources Tests Package.swift
@@ -93,22 +93,28 @@ xcrun swift-format lint --strict -r Sources Tests Package.swift
 
 ## CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on pushes to `main`, on pull
-requests against `main` and on manual dispatch. At this commit it has one job, `macos-host`, on
-the `xcode-27` runner:
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) is generated from
+[ci/cue/ci.cue](../ci/cue/ci.cue). It runs on pushes to `main`, on manual dispatch, and once for a
+pull request against `main`, when it is opened or marked ready for review. Drafts and later pushes
+start nothing; the comment `/ci` or `run ci` on the pull request runs it for the last commit.
 
-1. install Rust through mise;
-2. `cargo build --locked -p kerf-ffi`;
-3. `xcrun swift-format lint --strict -r Sources Tests Package.swift`;
-4. `swift build --arch arm64`;
-5. `swift test --arch arm64`.
+| Stage | Job | Runner | What it runs |
+| --- | --- | --- | --- |
+| 1 | `workflows` | Linux | `bash ci/cue/gen.sh check` |
+| 1 | `swift-format` | Linux, `swift:6.4.4-noble` image | `swift format lint --strict -r Sources Tests Package.swift` in `macos/` |
+| 1 | `rust-lint` | Linux | `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` |
+| 2 | `rust-test` | Linux | `cargo build --locked -p kerf-gtk`, `cargo test --locked --all-targets` under Xvfb with `KERF_REQUIRE_DISPLAY`, `cargo test --locked -p kerf-plugin --features interpreter` |
+| 3 | `macos-host` | `xcode-27` | `cargo build --locked -p kerf-ffi`, then `swift build --arch arm64` and `swift test --arch arm64` in `macos/` |
 
-The job is skipped for draft pull requests and when the repository variable `MACOS_CI_DISABLED`
-is `true`; the test step is skipped when `SKIP_CI_TESTS` is `true`.
+A stage starts only when the one before it passed. After a manual run, `manual-result` copies the
+result to the commit.
 
-> [!warning]
-> The workflow does not run `cargo fmt`, `cargo clippy` or `cargo test` at this commit. Its
-> header comment still describes a shared Rust workflow with Linux, macOS and Windows targets,
-> but no job calls it. Run the Rust checks locally.
+The Rust jobs install `libfontconfig1-dev`, `libgtk-4-dev` and `xvfb` with apt, Rust through mise
+and, for the tests, `ketch`. They use the default linker, not mold. The Rust workspace is not
+tested on macOS or Windows in CI.
+
+- `MACOS_CI_DISABLED` = `true` (repository variable) skips `macos-host`.
+- `SKIP_CI_TESTS` = `true` (repository variable) skips the test steps of `rust-test` and
+  `macos-host`; both still build.
 
 Dependency updates come from Renovate ([renovate.json](../renovate.json)).

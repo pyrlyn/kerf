@@ -57,9 +57,14 @@ fn a_shell_command_runs_and_its_coloured_output_reaches_the_screen() {
         .open(&trust, spec(&dir, &["/bin/sh"], Origin::User))
         .unwrap();
 
-    // Arithmetic, so the echoed command line cannot satisfy the wait.
+    // Arithmetic, so the echoed command line cannot satisfy the wait. The first
+    // line break is for a shell that prints its prompt only after this input
+    // was echoed: the output would then start behind the prompt.
     terms
-        .write(id, b"printf '\\033[31mkerf-%s\\033[0m\\n' $((40+2)); pwd\n")
+        .write(
+            id,
+            b"printf '\\n\\033[31mkerf-%s\\033[0m\\n' $((40+2)); pwd\n",
+        )
         .unwrap();
     wait_for("command output", || {
         screen_text(&mut terms, id).contains("kerf-42")
@@ -73,7 +78,9 @@ fn a_shell_command_runs_and_its_coloured_output_reaches_the_screen() {
     assert_eq!(first.text, "k");
     assert_eq!(first.fg, Color::Indexed(1));
     let canonical = std::fs::canonicalize(dir.path()).unwrap();
-    assert!(screen_text(&mut terms, id).contains(canonical.to_str().unwrap()));
+    wait_for("the working directory", || {
+        screen_text(&mut terms, id).contains(canonical.to_str().unwrap())
+    });
 
     let info = terms.info(id).unwrap();
     assert_eq!(info.title, "sh");

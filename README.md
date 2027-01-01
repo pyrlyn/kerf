@@ -27,8 +27,8 @@ swift build --arch arm64
 swift test --arch arm64
 ```
 
-CI (`.github/workflows/ci.yml`) lints `macos/` with swift-format on Linux, then builds `kerf-ffi` and
-runs these macOS commands. A pull request starts it once, when it is opened or marked ready for
+CI (`.github/workflows/ci.yml`) lints `macos/` and checks and tests the Rust workspace on Linux, then
+builds `kerf-ffi` and runs these macOS commands. A pull request starts it once, when it is opened or marked ready for
 review; comment `/ci` or `run ci` on the pull request to run it for the last commit.
 
 ## Documentation
