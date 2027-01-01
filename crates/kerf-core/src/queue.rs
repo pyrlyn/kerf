@@ -6,16 +6,32 @@
 //! handed back inside the error.
 
 use std::collections::VecDeque;
+use std::fmt;
 
 use thiserror::Error;
 
-/// A producer hit the queue's hard capacity.
+/// A producer hit the queue's hard capacity. Carries the rejected item.
 ///
-/// The caller keeps the item (it is not stored and not dropped by the queue)
+/// The queue neither stores nor drops the item: the caller gets it back here
 /// and is expected to retry after a drain, or to surface the back-pressure.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
+#[derive(Error, Clone, Copy, PartialEq, Eq)]
 #[error("queue is full")]
-pub struct QueueFull;
+pub struct QueueFull<T>(pub T);
+
+impl<T> QueueFull<T> {
+    /// The rejected item.
+    pub fn into_inner(self) -> T {
+        self.0
+    }
+}
+
+/// Leaves the item out: it can be long untrusted text, and an item type
+/// without `Debug` can still use `unwrap` and `Error` this way.
+impl<T> fmt::Debug for QueueFull<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("QueueFull(..)")
+    }
+}
 
 /// FIFO queue with a hard capacity.
 ///
@@ -36,10 +52,10 @@ impl<T> BoundedQueue<T> {
         }
     }
 
-    /// Pushes at the back, or answers [`QueueFull`] without storing `item`.
-    pub fn try_push(&mut self, item: T) -> Result<(), QueueFull> {
+    /// Pushes at the back, or hands `item` back inside [`QueueFull`].
+    pub fn try_push(&mut self, item: T) -> Result<(), QueueFull<T>> {
         if self.is_full() {
-            return Err(QueueFull);
+            return Err(QueueFull(item));
         }
         self.items.push_back(item);
         Ok(())
@@ -84,8 +100,25 @@ mod tests {
             assert!(q.len() <= q.capacity());
         }
         assert!(q.is_full());
-        assert_eq!(q.try_push(3), Err(QueueFull));
+        assert_eq!(q.try_push(3), Err(QueueFull(3)));
         assert_eq!(q.len(), 3);
+    }
+
+    #[test]
+    fn full_queue_hands_the_item_back_for_a_retry() {
+        // Not `Clone` and not `Debug`: the item itself has to come back.
+        struct Item(String);
+
+        let mut q = BoundedQueue::new(1);
+        assert!(q.try_push(Item("first".into())).is_ok());
+        let Err(full) = q.try_push(Item("second".into())) else {
+            panic!("a full queue accepted an item");
+        };
+        assert_eq!(full.to_string(), "queue is full");
+        assert_eq!(format!("{full:?}"), "QueueFull(..)");
+        assert_eq!(q.pop().unwrap().0, "first");
+        q.try_push(full.into_inner()).unwrap();
+        assert_eq!(q.pop().unwrap().0, "second");
     }
 
     #[test]
@@ -93,7 +126,7 @@ mod tests {
         let mut q = BoundedQueue::new(2);
         assert_eq!(q.try_push("a"), Ok(()));
         assert_eq!(q.try_push("b"), Ok(()));
-        assert_eq!(q.try_push("c"), Err(QueueFull));
+        assert_eq!(q.try_push("c"), Err(QueueFull("c")));
         assert_eq!(q.pop(), Some("a"));
         assert_eq!(q.pop(), Some("b"));
         assert_eq!(q.pop(), None);
@@ -119,7 +152,7 @@ mod tests {
         assert!(!q.is_full());
         assert_eq!(q.try_push(10), Ok(()));
         assert!(q.is_full());
-        assert_eq!(q.try_push(11), Err(QueueFull));
+        assert_eq!(q.try_push(11), Err(QueueFull(11)));
         assert_eq!(q.pop(), Some(10));
         assert_eq!(q.try_push(12), Ok(()));
         assert_eq!(q.pop(), Some(12));
@@ -135,7 +168,10 @@ mod tests {
         for i in 0..BURST {
             match q.try_push(i) {
                 Ok(()) => accepted += 1,
-                Err(QueueFull) => rejected += 1,
+                Err(QueueFull(item)) => {
+                    assert_eq!(item, i);
+                    rejected += 1;
+                }
             }
             assert!(q.len() <= CAP);
         }
@@ -151,7 +187,7 @@ mod tests {
     fn zero_capacity_always_full() {
         let mut q = BoundedQueue::<u8>::new(0);
         assert!(q.is_full());
-        assert_eq!(q.try_push(1), Err(QueueFull));
+        assert_eq!(q.try_push(1), Err(QueueFull(1)));
         assert_eq!(q.pop(), None);
         assert_eq!(q.capacity(), 0);
     }

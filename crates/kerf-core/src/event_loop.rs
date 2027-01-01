@@ -41,8 +41,8 @@ impl<E> EventLoop<E> {
         Self::new(DEFAULT_CAPACITY)
     }
 
-    /// Offers one event to the inbox. Answers [`QueueFull`] when full.
-    pub fn try_send(&mut self, ev: E) -> Result<(), QueueFull> {
+    /// Offers one event to the inbox. A full inbox hands it back in [`QueueFull`].
+    pub fn try_send(&mut self, ev: E) -> Result<(), QueueFull<E>> {
         self.inbox.try_push(ev)
     }
 
@@ -54,8 +54,9 @@ impl<E> EventLoop<E> {
         self.inbox.pop()
     }
 
-    /// Offers one event to the outbox (handler output). Answers [`QueueFull`].
-    pub fn try_emit(&mut self, ev: E) -> Result<(), QueueFull> {
+    /// Offers one event to the outbox (handler output). A full outbox hands it
+    /// back in [`QueueFull`].
+    pub fn try_emit(&mut self, ev: E) -> Result<(), QueueFull<E>> {
         self.outbox.try_push(ev)
     }
 
@@ -133,7 +134,7 @@ mod tests {
             assert_eq!(ev_loop.try_send(i), Ok(()));
         }
         assert!(ev_loop.is_inbox_full());
-        assert_eq!(ev_loop.try_send(3), Err(QueueFull));
+        assert_eq!(ev_loop.try_send(3), Err(QueueFull(3)));
         assert_eq!(ev_loop.inbox_len(), 3);
     }
 
@@ -153,7 +154,7 @@ mod tests {
     fn capacity_one_edge() {
         let mut ev_loop = EventLoop::new(1);
         assert_eq!(ev_loop.try_send("a"), Ok(()));
-        assert_eq!(ev_loop.try_send("b"), Err(QueueFull));
+        assert_eq!(ev_loop.try_send("b"), Err(QueueFull("b")));
         assert_eq!(ev_loop.next_event(), Some("a"));
         assert_eq!(ev_loop.try_send("c"), Ok(()));
         assert_eq!(ev_loop.next_event(), Some("c"));
@@ -183,7 +184,7 @@ mod tests {
         let mut ev_loop = EventLoop::new(2);
         assert_eq!(ev_loop.try_send("kept-1"), Ok(()));
         assert_eq!(ev_loop.try_send("kept-2"), Ok(()));
-        assert_eq!(ev_loop.try_send("rejected"), Err(QueueFull));
+        assert_eq!(ev_loop.try_send("rejected"), Err(QueueFull("rejected")));
         assert_eq!(ev_loop.next_event(), Some("kept-1"));
         assert_eq!(ev_loop.next_event(), Some("kept-2"));
         assert_eq!(ev_loop.next_event(), None);
@@ -220,7 +221,7 @@ mod tests {
         let mut ev_loop = EventLoop::new(1);
         assert_eq!(ev_loop.try_emit("a"), Ok(()));
         assert!(ev_loop.is_outbox_full());
-        assert_eq!(ev_loop.try_emit("b"), Err(QueueFull));
+        assert_eq!(ev_loop.try_emit("b"), Err(QueueFull("b")));
         assert_eq!(ev_loop.drain_output(), Some("a"));
     }
 }
