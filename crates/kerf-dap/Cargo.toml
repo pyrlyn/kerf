@@ -1,0 +1,29 @@
+[package]
+name = "kerf-dap"
+description = "Kerf's debugger model: a Debug Adapter Protocol session with hard caps on everything the adapter sends"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Workspace versions live in the root `[workspace.dependencies]`.
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+# DAP frames messages exactly like LSP; the scripted adapter talks through it.
+kerf-lsp = { path = "../kerf-lsp" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
