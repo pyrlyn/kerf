@@ -18,6 +18,7 @@ vault: every note is linked from here.
 - [[architecture|Architecture]]: the contracts the code builds on: core boundary, plugin
   lifecycle, IDE permissions, process supervision, Workspace Trust, interface versioning.
 - [[research|Research]]: how other editors and IDEs are built, and what Kerf takes from each.
+- [[remaining-work|Remaining work]]: what is left to do, by priority.
 
 ## Code
 
